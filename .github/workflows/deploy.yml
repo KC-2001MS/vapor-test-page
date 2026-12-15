@@ -1,21 +1,29 @@
 # VaporとLeafで作ったページを静的なHTMLに書き出し、GitHub Pagesに公開する
 #
 # リポジトリの Settings → Pages → Build and deployment の Source を「GitHub Actions」にしておくこと
-name: Deploy to GitHub Pages
+#
+# ホームページのリポジトリでは、このファイルの形をそろえている。
+# - build:      PR・main へのプッシュ・手動実行のたびにテスト・書き出しする
+# - deploy:     main のときだけ公開する
+# - auto-merge: DependabotのPRで build が成功したら、共有ワークフローで自動マージする
+#               （メジャーバージョンの更新は手動で確認するため対象外）
+name: Deploy
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
   pull_request:
+    branches: [main]
+  # Dependabotの自動マージ後にデプロイを起動するため（auto-merge ジョブを参照）
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# 公開は1つずつ行う（実行中の公開は取り消さない）
+# 公開は1つずつ行う（実行中の公開は取り消さない。PRは新しいコミットが来たら取り消す）
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -51,8 +59,8 @@ jobs:
           path: ./dist
 
   deploy:
-    if: github.event_name != 'pull_request'
     needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -64,3 +72,14 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  auto-merge:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: KC-2001MS/.github/.github/workflows/dependabot-auto-merge.yml@main
+    with:
+      deploy-workflow: deploy.yml

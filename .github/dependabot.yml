@@ -1,0 +1,33 @@
+# 依存パッケージ・GitHub Actions の更新と脆弱性を、Dependabot で毎週確認する
+#
+# 更新は種類ごとに1つのPRにまとめる。脆弱性の修正（セキュリティアップデート）も種類ごとにまとめる。
+# ビルドが成功したPRは、.github/workflows/deploy.yml で自動マージする（メジャーバージョンの更新は除く）。
+version: 2
+updates:
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      swift:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      swift-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      github-actions-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
