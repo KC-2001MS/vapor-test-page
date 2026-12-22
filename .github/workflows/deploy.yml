@@ -31,7 +31,7 @@ jobs:
     container: swift:6.4-noble
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Restore cache
         uses: actions/cache@v5
